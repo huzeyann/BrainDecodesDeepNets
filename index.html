@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="description" content="Brain Decodes Deep Nets - CLIP-style models form a brain-aligned hierarchy—and that hierarchy makes them fine-tune better.">
-  <meta name="keywords" content="Brain Decodes Deep Nets, CVPR 2024, Brain Encoding, Vision Models, CLIP, Brain-Aligned Hierarchy">
+  <meta name="description" content="Brain Decodes Deep Nets: every point of the visual cortex is a task with a known meaning. We ask each point which layer of a vision network predicts it best, and read what the layers do from the map.">
+  <meta name="keywords" content="Brain Decodes Deep Nets, CVPR 2024, Brain Encoding Model, Vision Transformer, CLIP, DINOv2, SAM, MAE, Interpretability">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Brain Decodes Deep Nets</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
@@ -12,233 +12,636 @@
         rel="stylesheet">
 
   <link rel="stylesheet" href="./static/css/bulma.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
   <link rel="stylesheet" href="./static/css/index.css">
+
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script src="./static/js/index.js"></script>
 </head>
 <body>
 
-<!-- Table of Contents Navigation -->
-<nav class="toc-navbar">
+<!-- Section menu, always on top -->
+<nav id="toc-nav" class="toc-navbar">
   <div class="toc-container">
     <ul class="toc-menu">
-      <li><a href="#hero"><i class="fas fa-home"></i> Home</a></li>
-      <li><a href="#main-finding"><i class="fas fa-star"></i> Main Finding</a></li>
-      <!-- <li><a href="#brain-aligned"><i class="fas fa-brain"></i> Brain-Aligned</a></li> -->
-      <li><a href="#what-is"><i class="fas fa-brain"></i> What is Brain-Aligned?</a></li>
-      <li><a href="#how-measure"><i class="fas fa-chart-line"></i> How we measure</a></li>
-      <!-- <li><a href="#methods"><i class="fas fa-cogs"></i> Methods</a></li> -->
-      <li><a href="#results"><i class="fas fa-chart-bar"></i> Results</a></li>
-      <li><a href="#why-matters"><i class="fas fa-lightbulb"></i> Why it matters</a></li>
+      <li><a href="#" class="toc-link"><i class="fas fa-home"></i>Overview</a></li>
+      <li><a href="#brain" class="toc-link"><i class="fas fa-brain"></i>Brain map</a></li>
+      <li><a href="#method" class="toc-link"><i class="fas fa-project-diagram"></i>The idea</a></li>
+      <li><a href="#objective" class="toc-link"><i class="fas fa-bullseye"></i>Last layer</a></li>
+      <li><a href="#scale" class="toc-link"><i class="fas fa-expand-arrows-alt"></i>Model size</a></li>
+      <li><a href="#finetune" class="toc-link"><i class="fas fa-sliders-h"></i>Fine-tuning</a></li>
+      <li><a href="#channels" class="toc-link"><i class="fas fa-th"></i>Channels</a></li>
+      <li><a href="#limits" class="toc-link"><i class="fas fa-exclamation-triangle"></i>Limits</a></li>
     </ul>
   </div>
 </nav>
 
-<div class="main-container">
-  <!-- Hero Section -->
-  <section id="hero" class="hero-section">
 
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">Brain Decodes Deep Nets</h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <a href="https://huzeyann.github.io" target="_blank">Huzheng Yang</a> · </span>
+            <span class="author-block">
+              <a href="https://www.med.upenn.edu/apps/faculty/index.php/g275/p10656" target="_blank">James Gee</a>* · </span>
+            <span class="author-block">
+              <a href="https://www.cis.upenn.edu/~jshi" target="_blank">Jianbo Shi</a>*
+            </span>
+          </div>
 
-    <h1 class="hero-title"><i class="fas fa-brain hero-brain-icon"></i> Brain Decodes Deep Nets</h1>
-    <!-- <h2 class="hero-subtitle">CLIP has a brain-aligned hierarchy—and that's why it fine-tunes without forgetting.</h2> -->
-    <!-- <p class="hero-description">We map model layers onto the visual cortex and show that hierarchical alignment predicts fine-tuning stability.</p> -->
-    
-    <p class="authors">Huzheng Yang &emsp; James Gee* &emsp; Jianbo Shi*</p>
-    <p class="affiliation">University of Pennsylvania</p>
-    <p class="coadvise">*: co-advise</p>
-    
-    <div class="is-size-5 publication-authors">
-      <span class="author-block">CVPR 2024</span>
-    </div>
-    <div class="links-section">
-      <div class="column has-text-centered">
-        <div class="publication-links">
-          <span class="link-block">
-            <a href="https://arxiv.org/abs/2312.01280"
-               class="external-link button is-normal is-rounded is-dark" target="_blank">
-              <span class="icon">
-                <i class="fas fa-file-pdf"></i>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">University of Pennsylvania</span>
+          </div>
+          <div class="publication-note">*: co-advise</div>
+          <div class="is-size-5 publication-venue" style="margin-top: 0.5rem;">CVPR 2024</div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <span class="link-block">
+                <a href="https://arxiv.org/abs/2312.01280" class="external-link button is-normal is-rounded is-dark" target="_blank">
+                  <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                  <span>Paper</span>
+                </a>
               </span>
-              <span>Paper</span>
-            </a>
-          </span>
-          <span class="link-block">
-            <a href="https://github.com/huzeyann/BrainDecodesDeepNets"
-               class="external-link button is-normal is-rounded is-dark" target="_blank">
-              <span class="icon">
-                <i class="fab fa-github"></i>
+              <span class="link-block">
+                <a href="https://github.com/huzeyann/BrainDecodesDeepNets" class="external-link button is-normal is-rounded is-dark" target="_blank">
+                  <span class="icon"><i class="fab fa-github"></i></span>
+                  <span>Code</span>
+                </a>
               </span>
-              <span>Code</span>
-            </a>
-          </span>
-          <span class="link-block">
-            <a href="https://penno365-my.sharepoint.com/:p:/g/personal/huze_upenn_edu/EVDLndCXy21LpKEelu_MVkMBK9dbFIhlI6VEQzOl4j6eLA?e=eED63x"
-               class="external-link button is-normal is-rounded is-dark" target="_blank">
-              <span class="icon">
-                <i class="fas fa-file-powerpoint"></i>
+              <span class="link-block">
+                <a href="https://penno365-my.sharepoint.com/:p:/g/personal/huze_upenn_edu/EVDLndCXy21LpKEelu_MVkMBK9dbFIhlI6VEQzOl4j6eLA?e=eED63x"
+                   class="external-link button is-normal is-rounded is-dark" target="_blank">
+                  <span class="icon"><i class="fas fa-file-powerpoint"></i></span>
+                  <span>Slides</span>
+                </a>
               </span>
-              <span>Slides</span>
-            </a>
-          </span>
-          <span class="link-block">
-            <a href="https://www.youtube.com/watch?v=aKGO7Qd93_w"
-               class="external-link button is-normal is-rounded is-dark" target="_blank">
-              <span class="icon">
-                <i class="fab fa-youtube"></i>
+              <span class="link-block">
+                <a href="https://www.youtube.com/watch?v=aKGO7Qd93_w" class="external-link button is-normal is-rounded is-dark" target="_blank">
+                  <span class="icon"><i class="fab fa-youtube"></i></span>
+                  <span>Video</span>
+                </a>
               </span>
-              <span>Video</span>
-            </a>
-          </span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
+  </div>
+</section>
 
-    <div class="video-container">
-      <video width="100%" controls muted autoplay loop>
-        <source src="assets/videos/brain_decodes_deep_nets_2min.mp4" type="video/mp4">
-      </video>
+<!-- 1. Opening: known brain, unknown network, the bridge -->
+<section id="teaser" class="blog-section" style="padding-top: 0.5rem;">
+  <div class="blog-prose">
+    <h2>We know what each part of the visual brain does. What does each layer of a vision network do?</h2>
+    <p class="blog-lead">
+      Neuroscience has mapped the visual brain. V1 detects edges, EBA responds to bodies, FFA to faces.
+      A vision network has no such map: nobody can say what layer 7 of CLIP does.
+    </p>
+    <p>
+      The usual way to find out is a probe. Take a task you understand, such as edge detection,
+      and see which layer predicts it best. But each probe explains one function, and there are never enough of them.
+    </p>
+    <p>
+      <strong>The brain supplies them. Every point on the visual cortex is a task whose meaning is already known,
+      about 38,000 in all. We ask each point which layer predicts it best, and paint it with the answer.</strong>
+    </p>
+  </div>
+
+  <figure class="blog-figure">
+    <div class="story-panels">
+      <div class="story-panel">
+        <div class="story-tag">Known</div>
+        <div class="story-title">The visual brain</div>
+        <div class="story-art">
+          <img src="./static/images/fig1_brain_map.jpg" alt="The visual cortex of both hemispheres, unfolded into a flat sheet. Each region has its own color and label: V1, V2 and V3 in the middle, V4 next to them, EBA, FFA and others toward the sides. An arrow on top reads low-level in the middle and high-level at both sides.">
+        </div>
+        <div class="story-note"><strong>V1</strong> edges · <strong>EBA</strong> bodies · <strong>FFA</strong> faces</div>
+      </div>
+      <div class="story-panel">
+        <div class="story-tag">Unknown</div>
+        <div class="story-title">A vision network</div>
+        <div class="story-art" role="img" aria-label="Twelve blocks in a row for the twelve layers of a Vision Transformer, colored from blue for layer 1 to red for layer 12. Each block has a question mark under it.">
+          <div class="layer-stack">
+            <span style="--c:#3b4cc0"></span><span style="--c:#5a78e4"></span><span style="--c:#7b9ff9"></span><span style="--c:#9ebeff"></span><span style="--c:#c0d4f5"></span><span style="--c:#dddcdc"></span><span style="--c:#f2cbb7"></span><span style="--c:#f7ac8e"></span><span style="--c:#ee8468"></span><span style="--c:#d65244"></span><span style="--c:#c0282f"></span><span style="--c:#b40426"></span>
+          </div>
+          <div class="layer-marks">
+            <span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span>
+          </div>
+          <div class="layer-axis"><span>layer 1</span><span>layer 12</span></div>
+        </div>
+        <div class="story-note">What does each layer do?</div>
+      </div>
+      <div class="story-panel is-bridge">
+        <div class="story-tag">The bridge</div>
+        <div class="story-title">Each brain location picks its layer</div>
+        <div class="story-art">
+          <img src="./static/images/fig1_clip_map.jpg" alt="The same flat map of the cortex, now colored by network layer for CLIP. V1, V2 and V3 in the middle are blue. EBA, FFA and the other regions at the sides are orange to dark red.">
+        </div>
+        <div class="story-note">CLIP. Blue: early layers. Red: late layers.</div>
+      </div>
     </div>
+    <figcaption>
+      <strong>The brain explains the network.</strong>
+      Each point of the cortex is colored by the network layer that predicts its response best.
+    </figcaption>
+  </figure>
 
-    <!-- <div class="video-container">
-      <iframe width="100%" height="450" src="https://www.youtube.com/embed/Qh49zQQCW1g" title="[CVPR 2024] Brain Decodes Deep Nets" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-    </div> -->
-  </section>
+  <div class="blog-prose">
+    <p>
+      For CLIP, the answer follows the brain's own order: V1 picks early layers, and the body and face regions pick the last ones.
+      Networks with the same architecture but different training give very different maps.
+    </p>
+  </div>
+</section>
 
-  <!-- Main Finding -->
-  <section id="main-finding" class="content-section">
-    <h2 class="section-title">Main Finding</h2>
-    <p><strong>A "brain-like" hierarchy is not just an interpretability story—it predicts fine-tuning robustness.</strong></p>
-    <p>Across models, the ones that exhibit a clean early→late alignment with the visual hierarchy (V1/V2 → mid-level areas → high-level regions) are the same ones that <strong>preserve useful representations under adaptation</strong>, and <strong>less forgetting</strong> during fine-tuning.</p>
-  </section>
+<!-- 2. The brain's map -->
+<section id="brain" class="blog-section">
+  <div class="blog-prose">
+    <h2>The brain's map in one minute</h2>
+    <p>
+      The visual cortex is divided into regions, and each region has a known job.
+      Signals enter at V1, which responds to edges. They pass through mid-level regions such as V4,
+      and reach regions that respond to whole things: EBA to bodies, FFA to faces.
+      The order runs from low-level to high-level, like the layers of a network.
+    </p>
+    <p>
+      Every map on this page shows the cortex unfolded into a flat sheet, with the two hemispheres side by side.
+      <strong>One rule is enough to read it: low-level regions are in the middle, high-level regions are at the sides.</strong>
+    </p>
+  </div>
 
-  <!-- Brain-Aligned Hierarchy
-  <section id="brain-aligned" class="content-section">
-    <h2 class="section-title">CLIP-style models form a brain-aligned hierarchy—and that hierarchy makes them fine-tune better.</h2>
-    <p>We use human visual cortex as a reference frame to <strong>visualize where a model's computation lives</strong>: which layers, spatial scales, and channels best explain each brain region's response to images. This reveals a consistent pattern in strong contrastive models like <strong>CLIP</strong>:</p>
-    <ul>
-      <li><strong>Intermediate layers are most brain-aligned</strong></li>
-      <li><strong>Early→late model layers map onto early→higher visual regions</strong></li>
-      <li><strong>Models with a clear hierarchy suffer less catastrophic forgetting when fine-tuned</strong></li>
-    </ul>
-  </section> -->
-
-  <!-- What is brain-aligned hierarchy -->
-  <section id="what-is" class="content-section">
-    <h2 class="section-title">What is "brain-aligned hierarchy"?</h2>
-    <p>We say a model has a brain-aligned hierarchy when:</p>
-    <ol>
-      <li><strong>Early layers</strong> best predict responses in <strong>early visual cortex</strong> (low-level structure)</li>
-      <li><strong>Intermediate layers</strong> best predict <strong>mid-level</strong> regions</li>
-      <li><strong>Later layers</strong> best predict <strong>high-level</strong> regions (semantic selectivity)</li>
-    </ol>
-    <p>In CLIP-like models, this mapping is especially pronounced in the <strong>intermediate stages</strong>, suggesting those layers are where transferable, brain-consistent abstractions emerge.</p>
-
-    <div class="image-container">
-      <img width="100%" src="assets/gif/brain_background.gif" alt="Visual brain hierarchy">
+  <figure class="blog-figure is-medium">
+    <div class="blog-scroll">
+      <img src="./static/images/brain_background.jpg" alt="Right: the flat map of the visual cortex colored by region, with circles and arrows along the path V1, V4, FFA, and a small drawing of how the folded brain surface is flattened. Left: one photo of a man holding a fish and three color tiles for V1, V4 and FFA. The V1 tile shows fine edges of the scene, the V4 tile is coarser, and the FFA tile is coarser still." loading="lazy">
     </div>
-  </section>
+    <figcaption>
+      <strong>The visual cortex, flattened and colored by region.</strong>
+      The circles follow one path from low-level to high-level: V1, V4, FFA.
+      The tiles show, as colors, the image features that each region responds to. They get coarser and more abstract along the path.
+    </figcaption>
+  </figure>
+</section>
 
-  <!-- How we measure -->
-  <section id="how-measure" class="content-section">
-    <h2 class="section-title">How we measure it</h2>
-    <p>We train a brain encoding model to predict voxel responses from a frozen vision network's features. During training, each voxel learns <em>where</em> in the network it "reads from":</p>
-    <ul>
-      <li><strong>Layer</strong> (which model depth)</li>
-      <li><strong>Space / receptive field</strong> (which image region)</li>
-      <li><strong>Scale</strong> (patch vs class tokens)</li>
-      <li><strong>Channel</strong> (which feature subspace)</li>
-    </ul>
-    <p>After training, we turn these learned selectors into a <strong>network-on-brain visualization</strong>: each voxel is colored by its best-matching layer.</p>
+<!-- 3. The idea -->
+<section id="method" class="blog-section">
+  <div class="blog-prose">
+    <h2>The idea: probe the network with the brain</h2>
+    <p>
+      A probe takes one task and asks which layer predicts it best.
+      If edge detection is predicted best from layer 4 and segmentation from layer 8,
+      then layer 4 computes something like edges and layer 8 something like segments.
+    </p>
+  </div>
 
-    <div class="image-container">
-      <img width="100%" src="assets/custom_images/bddn_fig1_v2.png" alt="Network on brain visualization">
+  <figure class="blog-figure is-medium">
+    <div class="blog-scroll">
+      <img src="./static/images/probe_tasks.jpg" alt="Two plots of score against layer. The edge detection curve peaks at layer 4 and the segmentation curve at layer 8. On the right, a row of twelve ViT layers from blue to red, with an edge map placed on layer 4 and a segmentation map on layer 8." loading="lazy">
     </div>
-    <blockquote>
-      The intuitive understanding for our visualization is: each brain voxel asks the question, "which network <em>layer/space/scale/channel</em> best predicts my brain response?".
-    </blockquote>
-    <div class="image-container">
-      <img width="100%" src="assets/custom_images/learning.gif" alt="Learning process animation">
-    </div>
-  </section>
+    <figcaption>
+      <strong>Probing with two tasks.</strong>
+      Each curve is the score of one task across the 12 layers of a ViT, and the star marks the best layer.
+      The layer numbers here are for illustration.
+    </figcaption>
+  </figure>
 
-  <!-- Results -->
-  <section id="results" class="content-section">
-    <h2 class="section-title">Results</h2>
-    
-    <h3 class="section-subtitle">1) CLIP shows a clean hierarchical alignment</h3>
-    <p>CLIP exhibits a strong early→late mapping onto the visual hierarchy, with the <strong>peak alignment often in intermediate layers</strong>.</p>
-    
-    <div class="image-container">
-      <img width="100%" src="assets/custom_images/brain_align.jpg" alt="Layer selectors visualization">
-      <p class="figure-caption">
-        <strong>CLIP</strong>: Best-matching layer shows an early→late hierarchy aligned with the brain's hierarchy;
-        <strong>ImageNet</strong>: Last layer maps to the middle level brain regions;
-        <strong>SAM</strong>: Last layer maps to the low level brain regions.
+  <div class="blog-prose">
+    <p>
+      A brain scan gives tens of thousands of such tasks at once.
+      People lay in an fMRI scanner and looked at thousands of photos.
+      For each photo, every point on the visual cortex (a <em>voxel</em>) gives one number: how strongly it responded.
+      Predicting that number from the network's features is one probing task.
+      Its meaning is known, because we know which region the voxel is in.
+    </p>
+    <p>
+      So we probe with every voxel, and color the voxel by its best layer.
+    </p>
+  </div>
+
+  <figure class="blog-figure is-medium">
+    <div class="blog-scroll">
+      <img src="./static/images/probe_voxels.jpg" alt="Four plots of score against layer, one per voxel, with best layers 4, 8, 7 and 6. On the left, the flat brain map colored by best layer floats above the row of twelve ViT layers, and lines connect places on the map to the layers they pick: the middle of the map to blue early layers, the sides to red late layers." loading="lazy">
+    </div>
+    <figcaption>
+      <strong>Probing with voxels.</strong>
+      Right: four voxels and their best layers. Left: the map that results when every voxel is colored this way.
+      Lines connect places on the brain to the layers they pick.
+    </figcaption>
+  </figure>
+
+  <div class="blog-prose">
+    <p>
+      Trying all 12 layers for every voxel would work, but we let a model learn the choice.
+      The model is a brain encoding model: it takes a photo, runs it through the frozen network,
+      and predicts the response of every voxel.
+      Each voxel holds one weight per layer, trained together with the prediction.
+    </p>
+  </div>
+
+  <figure class="blog-figure is-text-width">
+    <video class="autoplay-video" autoplay loop muted playsinline controls preload="metadata" poster="./static/images/poster_training.jpg" aria-label="Left: the flat brain map during training on CLIP. It starts black, then the middle turns blue and the sides turn red. Right: the brain score on training and validation photos rises from 0 to about 0.12.">
+      <source src="./static/videos/layer_selection_training.mp4" type="video/mp4">
+    </video>
+    <figcaption>
+      <strong>The map emerges during training.</strong>
+      Left: the layer each voxel picks, for CLIP. Dark means the voxel still spreads its weight over many layers.
+      Right: the brain score, which is how well the responses are predicted (R²).
+    </figcaption>
+  </figure>
+
+  <div class="blog-prose">
+    <p>
+      Nobody told the model where V1 or FFA is. The layers line up with the brain's regions anyway.
+    </p>
+
+    <details class="blog-details">
+      <summary>What is the data?</summary>
+      <p>
+        The Natural Scenes Dataset (NSD): 7-Tesla fMRI of people looking at photos from COCO, each photo shown three times.
+        We use the first three subjects and split their trials 8:1:1 into training, validation and test.
+        The visual cortex is sampled at 37,984 points of a standard brain surface.
       </p>
+      <figure class="blog-figure">
+        <video loop muted playsinline controls preload="none" poster="./static/images/poster_fmri.jpg" aria-label="A sequence of photos, each shown next to the flat brain map of the response it evoked. The pattern on the map changes with every photo.">
+          <source src="./static/videos/fmri_responses.mp4" type="video/mp4">
+        </video>
+        <figcaption>Each photo next to the response it evoked across the visual cortex of one subject.</figcaption>
+      </figure>
+    </details>
+
+    <details class="blog-details">
+      <summary>What else does a voxel pick?</summary>
+      <p>
+        The features of a ViT have four axes: layer, position in the image, scale (a patch token or the global class token) and channel.
+        Each voxel picks along all four: a weight for every layer, one position (x, y), a weight between patch and class token,
+        and a linear weight for every channel.
+        With <em>v<sub>i</sub></em> the feature vector left after the first three picks, the prediction for voxel <em>i</em> is
+      </p>
+      <p class="blog-formula"><em>y<sub>i</sub></em> = <em>v<sub>i</sub></em> · <em>w<sub>i</sub></em> + <em>b<sub>i</sub></em></p>
+      <p>
+        Channels mean different things in different layers. Each layer first gets its own linear map into a shared channel space,
+        and only then are the layers averaged.
+      </p>
+      <figure class="blog-figure">
+        <div class="blog-scroll">
+          <img src="./static/images/selectors_layer_space_scale.jpg" alt="A training curve and three flat brain maps for CLIP. Layer: blue in the middle, red at the sides. Space: the left hemisphere and the right hemisphere get different hues that change smoothly across the early regions. Scale: orange in the middle for local, purple at the sides for global." loading="lazy">
+        </div>
+        <figcaption>
+          The three learned maps for CLIP.
+          Space: the color of a voxel is the image position it reads, which resembles the brain's own map of the visual field.
+          Scale: early regions read patch tokens (orange), high-level regions read the class token (purple).
+        </figcaption>
+      </figure>
+    </details>
+
+    <details class="blog-details">
+      <summary>Why learn the pick instead of trying every layer?</summary>
+      <p>
+        The signal of one voxel is noisy, and 38,000 separate searches give a speckled map.
+        Voxels that are close on the cortex do similar things, so we make every pick a smooth function of the voxel's
+        3D position, with a small MLP. The maps become clean and the brain score rises, most of all when training data is scarce.
+        We call the model FactorTopy: factorized picks, tied together by the brain's topology.
+      </p>
+      <figure class="blog-figure">
+        <div class="blog-scroll">
+          <img src="./static/images/topology.jpg" alt="Layer, space and scale maps in two rows. With topology constraints the maps are smooth. Without them the layer map is speckled and mostly dark, and the scale map is grainy." loading="lazy">
+        </div>
+        <figcaption>
+          With the smoothness constraint (top) and without it (bottom).
+          Black marks voxels that spread their weight over many layers.
+        </figcaption>
+      </figure>
+    </details>
+
+    <details class="blog-details">
+      <summary>Can the map be trusted?</summary>
+      <p>
+        Training again with another random seed gives nearly the same map.
+        Subjects differ in detail, but the layout of each network holds across them.
+        The encoding model itself extends our Memory Encoding Model, which won the Algonauts 2023 challenge on predicting these brain responses.
+      </p>
+      <figure class="blog-figure">
+        <div class="blog-scroll">
+          <img src="./static/images/three_subjects.jpg" alt="Twelve small layer maps for CLIP and twelve for MAE: three subjects in columns, two random seeds in rows. All CLIP maps are blue in the middle and red at the sides. All MAE maps are mostly orange." loading="lazy">
+        </div>
+        <figcaption>Three subjects (columns) and two random seeds (rows), for CLIP on the left and MAE on the right.</figcaption>
+      </figure>
+    </details>
+  </div>
+</section>
+
+<!-- 4. Training objective -->
+<section id="objective" class="blog-section">
+  <div class="blog-prose">
+    <h2>Where does the last layer land?</h2>
+    <p class="blog-lead">
+      <strong>The last layer lands on the brain region that does the task the network was trained on.</strong>
+    </p>
+    <p>
+      The six networks below are all 12-layer ViTs, and they predict the brain about equally well. Their maps are not alike.
+    </p>
+  </div>
+
+  <figure class="blog-figure">
+    <div class="blog-scroll">
+      <img src="./static/images/objective_supervised.jpg" alt="Layer maps of CLIP, an ImageNet classifier and SAM. CLIP is blue in the middle and red at the sides, and a circle marks dark red around the face region. In the ImageNet map a circle marks dark red in a mid-level region next to the middle. In the SAM map, which is mostly light orange, two circles mark small dark red spots in mid-level regions." loading="lazy">
     </div>
+    <figcaption>
+      <strong>Three networks trained with labels.</strong>
+      Circles mark where the last layer lands: high-level regions for CLIP, mid-level regions for the ImageNet classifier and for SAM.
+    </figcaption>
+  </figure>
 
-    <h3 class="section-subtitle">2) Hierarchy predicts fine-tuning robustness</h3>
-    <p>When we fine-tune models on downstream tasks, models with stronger brain-aligned hierarchy show:</p>
-    <ul>
-      <li><strong>less catastrophic forgetting</strong></li>
-      <li><strong>more stable intermediate layer</strong></li>
-      <li><strong>better retention of general-purpose features</strong></li>
-    </ul>
-    <p>Interpretation: a well-formed hierarchy provides a "stable scaffold" that downstream objectives can adapt.</p>
+  <div class="blog-prose">
+    <p>
+      CLIP is trained on captions. Its last layer lands on the high-level regions for bodies and faces,
+      probably because captions often describe people.
+      A classifier trained on ImageNet labels ends in mid-level regions, and so does SAM, which is trained to segment.
+      Measured against the brain, naming a class and cutting out a segment are mid-level tasks.
+    </p>
+  </div>
 
-    <div class="image-container">
-      <img width="100%" src="assets/custom_images/finetune_clip.jpg" alt="Finetuning results">
+  <figure class="blog-figure">
+    <div class="blog-scroll">
+      <img src="./static/images/objective_selfsupervised.jpg" alt="Layer maps of DINOv2, MAE and MoCo v3. DINOv2 and MAE are mostly orange, with circles labeled 10 and 11 on a high-level region. MoCo v3 has dark red at the sides, with a circle labeled 12 on a high-level region and an ellipse labeled 11 below it." loading="lazy">
     </div>
-    <div class="image-container">
-      <img width="100%" src="assets/custom_images/finetune_dino.jpg" alt="Finetuning results">
+    <figcaption>
+      <strong>Three networks trained without labels.</strong>
+      Numbers in circles are the layers picked there.
+      In DINOv2 and MAE, layer 12 appears nowhere. In MoCo v3 it lands on high-level regions.
+    </figcaption>
+  </figure>
+
+  <div class="blog-prose">
+    <p>
+      DINOv2 and MAE both include masked reconstruction in their training, and no region picks their last layer.
+      The final step of reconstruction seems to be a task the visual brain does not do.
+      MoCo v3 is contrastive. Its last layer lands on high-level regions, and its second-to-last layer leans toward the
+      pathway that tells what things are, away from the one that tells where they are.
+    </p>
+  </div>
+</section>
+
+<!-- 5. Model size -->
+<section id="scale" class="blog-section">
+  <div class="blog-prose">
+    <h2>Bigger is not always more brain-like</h2>
+    <p>
+      CLIP's layers follow the brain's order more closely as the network scales up. DINOv2 and SAM go the other way.
+    </p>
+  </div>
+
+  <figure class="blog-figure is-medium">
+    <div class="blog-stack">
+      <div class="blog-stack-item">
+        <div class="panel-label">CLIP: the blue middle and the red sides get sharper</div>
+        <div class="blog-scroll">
+          <img src="./static/images/scale_clip.jpg" alt="Layer maps of CLIP M, L and XL. From M to XL the middle becomes more clearly blue while the sides stay red." loading="lazy">
+        </div>
+      </div>
+      <div class="blog-stack-item">
+        <div class="panel-label">DINOv2: the blue middle disappears</div>
+        <div class="blog-scroll">
+          <img src="./static/images/scale_dinov2.jpg" alt="Layer maps of DINOv2 B, L and G. B has a light blue middle. L and G are orange and red everywhere, with no blue." loading="lazy">
+        </div>
+      </div>
+      <div class="blog-stack-item">
+        <div class="panel-label">SAM: the red and orange fade</div>
+        <div class="blog-scroll">
+          <img src="./static/images/scale_sam.jpg" alt="Layer maps of SAM B, L and H. B is light orange. L is paler. H is gray-blue almost everywhere, with no red." loading="lazy">
+        </div>
+      </div>
     </div>
-  </section>
+    <figcaption>
+      <strong>Three sizes of each network, small to large.</strong>
+      The color bar under each map gives its number of layers.
+      CLIP M, L and XL also grow in training data.
+    </figcaption>
+  </figure>
 
-  <!-- Why it matters -->
-  <section id="why-matters" class="content-section">
-    <h2 class="section-title">Why this matters</h2>
-    <p><strong>Downstream accuracy alone can't tell you <em>how</em> a model is organized—or how fragile it will be under adaptation.</strong></p>
-    <p>Brain-aligned hierarchy gives a practical diagnostic:</p>
-    <ul>
-      <li><em>Which models learn transferable mid-level abstractions?</em></li>
-      <li><em>Which models will fine-tune without collapsing their representations?</em></li>
-      <li><em>Where in the network does task-relevant information actually live?</em></li>
-    </ul>
-  </section>
-</div>
+  <div class="blog-prose">
+    <p>
+      In the larger DINOv2 models, the early regions no longer pick the early layers.
+      In the larger SAM models, no region picks the late layers.
+      Whatever those layers compute, it does not match the visual brain.
+    </p>
 
-<script>
-// Add active state to TOC links based on scroll position
-document.addEventListener('DOMContentLoaded', function() {
-  const sections = document.querySelectorAll('section[id]');
-  const tocLinks = document.querySelectorAll('.toc-navbar .toc-menu li a');
+    <details class="blog-details">
+      <summary>How is "brain-like" measured?</summary>
+      <p>
+        Four regions get an ideal depth: V1 is 0, V2 and V3 are 0.33, OPA is 0.66 and EBA is 1.
+        Each voxel's picked layer is put on the same scale, 0 for the first layer and 1 for the last.
+        The <em>hierarchy slope</em> is the slope of a line fitted between the two.
+        It is 1 when the layers follow the brain's order exactly, and 0 when they ignore it.
+      </p>
+      <div class="blog-table-wrap">
+        <table class="table is-narrow">
+          <thead>
+            <tr><th>Hierarchy slope</th><th>Small</th><th>Medium</th><th>Large</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>CLIP (M, L, XL)</td><td>0.32</td><td>0.50</td><td>0.53</td></tr>
+            <tr><td>DINOv2 (B, L, G)</td><td>0.41</td><td>0.25</td><td>0.16</td></tr>
+            <tr><td>SAM (B, L, H)</td><td>0.15</td><td>0.10</td><td>0.08</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
 
-  function setActiveLink() {
-    let scrollPos = window.scrollY + 150;
+<!-- 6. Fine-tuning -->
+<section id="finetune" class="blog-section">
+  <div class="blog-prose">
+    <h2>What fine-tuning does to the layout</h2>
+    <p>
+      We fine-tuned each network on a small dataset far from its training data,
+      skin lesion photos (ISIC) or satellite images (EuroSAT), and mapped it again.
+    </p>
+  </div>
 
-    sections.forEach(section => {
-      const sectionTop = section.offsetTop;
-      const sectionHeight = section.offsetHeight;
-      const sectionId = section.getAttribute('id');
+  <figure class="blog-figure is-medium">
+    <div class="blog-stack">
+      <div class="blog-stack-item">
+        <div class="panel-label">CLIP keeps its layout</div>
+        <div class="blog-scroll">
+          <img src="./static/images/finetune_clip.jpg" alt="CLIP before fine-tuning, after ISIC and after EuroSAT. All three layer maps are blue in the middle and red at the sides. The brain score maps after fine-tuning are pale blue, a small drop." loading="lazy">
+        </div>
+      </div>
+      <div class="blog-stack-item">
+        <div class="panel-label">DINOv2 loses its late layers</div>
+        <div class="blog-scroll">
+          <img src="./static/images/finetune_dinov2.jpg" alt="DINOv2 before fine-tuning, after ISIC and after EuroSAT. The two layer maps after fine-tuning are pale, with no red, and a red cross marks the late layers on the color bar. The brain score maps after fine-tuning are dark blue, a large drop." loading="lazy">
+        </div>
+      </div>
+    </div>
+    <figcaption>
+      <strong>Before and after fine-tuning.</strong>
+      In each block, the top row is the layer map. The bottom row is the brain score: its value before, and its change after (darker blue is a larger drop).
+      After ISIC, CLIP's last layer also appears in V1. ISIC is a task that relies on low-level features.
+    </figcaption>
+  </figure>
 
-      if (scrollPos >= sectionTop && scrollPos < sectionTop + sectionHeight) {
-        tocLinks.forEach(link => {
-          link.classList.remove('active');
-          if (link.getAttribute('href') === '#' + sectionId) {
-            link.classList.add('active');
-          }
-        });
-      }
-    });
-  }
+  <div class="blog-prose">
+    <p>
+      CLIP is still blue in the middle and red at the sides. In DINOv2 the red is gone:
+      its late layers were rewritten for the new task and no longer match the high-level regions,
+      and its brain score drops the most. SAM behaves like DINOv2, and MAE like CLIP.
+    </p>
+  </div>
 
-  window.addEventListener('scroll', setActiveLink);
-  setActiveLink();
-});
-</script>
+  <div class="blog-table-wrap">
+    <table class="table is-narrow">
+      <thead>
+        <tr><th>Brain score</th><th>Before</th><th>After ISIC</th><th>After EuroSAT</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>CLIP</td><td>0.131</td><td>0.115</td><td>0.112</td></tr>
+        <tr><td>MAE</td><td>0.128</td><td>0.117</td><td>0.113</td></tr>
+        <tr><td>SAM</td><td>0.111</td><td>0.086</td><td>0.087</td></tr>
+        <tr><td>DINOv2</td><td>0.128</td><td>0.085</td><td>0.082</td></tr>
+      </tbody>
+      <caption>Brain score (R²) averaged over the visual cortex.</caption>
+    </table>
+  </div>
+
+  <div class="blog-prose">
+    <p>
+      CLIP is also the network whose layers follow the brain's order best.
+      We conjecture that a brain-like hierarchy lets a network adapt to a new task without overwriting what it already computes.
+    </p>
+
+    <details class="blog-details">
+      <summary>The maps for SAM and MAE, and the setup</summary>
+      <p>
+        Each network was fine-tuned in all layers with 50 training images per class.
+      </p>
+      <figure class="blog-figure">
+        <div class="blog-stack">
+          <div class="blog-stack-item">
+            <div class="panel-label">SAM</div>
+            <div class="blog-scroll">
+              <img src="./static/images/finetune_sam.jpg" alt="SAM before fine-tuning, after ISIC and after EuroSAT. After fine-tuning the layer maps are plain orange and a red cross marks the late layers on the color bar. The brain score maps show a clear drop." loading="lazy">
+            </div>
+          </div>
+          <div class="blog-stack-item">
+            <div class="panel-label">MAE</div>
+            <div class="blog-scroll">
+              <img src="./static/images/finetune_mae.jpg" alt="MAE before fine-tuning, after ISIC and after EuroSAT. The layer maps change little, and the brain score maps after fine-tuning are pale blue." loading="lazy">
+            </div>
+          </div>
+        </div>
+      </figure>
+    </details>
+  </div>
+</section>
+
+<!-- 7. Channels -->
+<section id="channels" class="blog-section">
+  <div class="blog-prose">
+    <h2>Below the layer: channels</h2>
+    <p>
+      Each voxel also learns which channels to read.
+      Drawing a region's channels on a photo shows what that region computes, in the network's own features.
+    </p>
+  </div>
+
+  <figure class="blog-figure is-text-width">
+    <img src="./static/images/channel_features.jpg" alt="Four photos, two of a man holding a fish and two of a fish alone, and four rows of color images under them. First row, V1's channels in SAM: the outlines of the man and the fish stand out. The next three rows, FFA's channels in SAM, DINOv2 and CLIP: a bright spot sits on the man's face. On the right, the flat map with V1 and FFA circled." loading="lazy">
+    <figcaption>
+      <strong>The channels picked by V1 and by FFA.</strong>
+      First row of colors: V1's channels in SAM trace edges.
+      The three rows below: FFA's channels in SAM, DINOv2 and CLIP respond to the man's face. In DINOv2 they respond to the fish too.
+    </figcaption>
+  </figure>
+
+  <div class="blog-prose">
+    <p>
+      Voxels can also be grouped by the channels they pick.
+    </p>
+  </div>
+
+  <figure class="blog-figure is-medium">
+    <div class="blog-scroll">
+      <img src="./static/images/channel_clusters.jpg" alt="Flat maps for CLIP, DINOv2, SAM and MAE, each cut into 20 colored groups of voxels. In CLIP and DINOv2 the groups in the middle mirror each other between the two hemispheres. In SAM and MAE they do not, marked with red crosses." loading="lazy">
+    </div>
+    <figcaption>
+      <strong>Voxels grouped by the channels they pick.</strong> 20 groups, one color each.
+    </figcaption>
+  </figure>
+
+  <div class="blog-prose">
+    <p>
+      Early regions share a few channels, and in CLIP and DINOv2 the groups mirror each other across the two hemispheres.
+      High-level regions split into many groups.
+      In SAM and MAE the early groups are not symmetric: their channels change with position in the image, so they are not shift-invariant.
+    </p>
+    <p>
+      Channels are where our next project starts.
+      <a href="https://huzeyann.github.io/AlignedCut/" target="_blank">AlignedCut</a>
+      uses the same brain data to bring the channels of every layer and every model into one shared space.
+    </p>
+  </div>
+</section>
+
+<!-- 8. Limits -->
+<section id="limits" class="blog-section">
+  <div class="blog-prose">
+    <h2>Limits</h2>
+    <p>
+      The method needs brain recordings paired with the photos that evoked them, and at this scale there is one public dataset, NSD.
+      The map also says less about a network that computes in a way unlike the brain.
+      A network can be efficient and general without being brain-like.
+    </p>
+  </div>
+</section>
+
+<!-- Takeaway -->
+<section id="takeaway" class="blog-section blog-takeaway">
+  <div class="blog-prose">
+    <h2>Takeaway</h2>
+    <p>
+      The visual brain is about 38,000 probing tasks whose meaning is already known.
+      A brain encoding model lets each one pick the layer that predicts it best, and the map of those picks shows what the layers of a network do.
+    </p>
+    <ol>
+      <li>The last layer lands on the region that does the network's training task: high-level for CLIP, mid-level for an ImageNet classifier and for SAM, nowhere for DINOv2 and MAE.</li>
+      <li>CLIP's layers follow the brain's order, more closely as it scales up. DINOv2 and SAM lose the order as they grow.</li>
+      <li>After fine-tuning on a small dataset, CLIP and MAE keep their layout. DINOv2 and SAM lose their late layers.</li>
+    </ol>
+    <p>
+      This project is part of a line of work that uses the brain to interpret vision models.
+      Brain Decodes Deep Nets does it at the level of layers, and
+      <a href="https://huzeyann.github.io/AlignedCut/" target="_blank">AlignedCut</a> at the level of hidden units.
+      To map your own network, the <a href="https://github.com/huzeyann/BrainDecodesDeepNets" target="_blank">code</a>
+      trains the encoding model in about 30 minutes on one RTX 4090.
+    </p>
+  </div>
+
+  <figure class="blog-figure is-text-width">
+    <video controls muted playsinline preload="none" poster="./static/images/poster_talk.jpg" aria-label="A two-minute captioned video that walks through the project: brain encoding, the brain's regions and hierarchy, layer selection, and the results.">
+      <source src="./static/videos/brain_decodes_deep_nets_2min.mp4" type="video/mp4">
+    </video>
+    <figcaption><strong>The project in two minutes.</strong></figcaption>
+  </figure>
+</section>
+
+
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title">BibTeX</h2>
+    <pre><code>@article{yang_brain_2023,
+  title={Brain Decodes Deep Nets},
+  author={Yang, Huzheng and Gee, James and Shi, Jianbo},
+  year={2023},
+  journal={arXiv preprint arXiv:2312.01280},
+}
+</code></pre>
+  </div>
+</section>
 
 </body>
 </html>

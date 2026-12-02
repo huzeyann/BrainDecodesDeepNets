@@ -1,149 +1,54 @@
-window.HELP_IMPROVE_VIDEOJS = false;
+// Section menu: scroll to a section on click, and mark the section in view.
+document.addEventListener('DOMContentLoaded', function () {
+  var nav = document.getElementById('toc-nav');
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc-nav .toc-link'));
+  if (!nav || !links.length) return;
 
-var INTERP_BASE = "./static/interpolation/stacked";
-var NUM_INTERP_FRAMES = 240;
-
-var interp_images = [];
-function preloadInterpolationImages() {
-  for (var i = 0; i < NUM_INTERP_FRAMES; i++) {
-    var path = INTERP_BASE + '/' + String(i).padStart(6, '0') + '.jpg';
-    interp_images[i] = new Image();
-    interp_images[i].src = path;
+  function target(link) {
+    var id = link.getAttribute('href').slice(1);
+    return id ? document.getElementById(id) : null;
   }
-}
 
-function setInterpolationImage(i) {
-  var image = interp_images[i];
-  image.ondragstart = function() { return false; };
-  image.oncontextmenu = function() { return false; };
-  $('#interpolation-image-wrapper').empty().append(image);
-}
-
-
-$(document).ready(function() {
-    // Check for click events on the navbar burger icon
-    $(".navbar-burger").click(function() {
-      // Toggle the "is-active" class on both the "navbar-burger" and the "navbar-menu"
-      $(".navbar-burger").toggleClass("is-active");
-      $(".navbar-menu").toggleClass("is-active");
-
-    });
-
-    // TOC Navigation: Smooth scrolling and active section highlighting
-    $('.toc-link').on('click', function(e) {
+  links.forEach(function (link) {
+    link.addEventListener('click', function (e) {
       e.preventDefault();
-      var targetId = $(this).attr('href');
-      
-      // If href is "#" or empty, scroll to top
-      if (targetId === '#' || targetId === '') {
-        $('html, body').animate({
-          scrollTop: 0
-        }, 600);
-        return;
-      }
-      
-      var targetElement = $(targetId);
-      
-      if (targetElement.length) {
-        var offset = $('.toc-navbar').outerHeight() + 20;
-        $('html, body').animate({
-          scrollTop: targetElement.offset().top - offset
-        }, 600);
-      }
+      var el = target(link);
+      var top = el ? el.getBoundingClientRect().top + window.pageYOffset - nav.offsetHeight - 12 : 0;
+      window.scrollTo({ top: top, behavior: 'smooth' });
     });
+  });
 
-    // Update active TOC link based on scroll position
-    function updateActiveTOCLink() {
-      var scrollPos = $(window).scrollTop();
-      var navbarHeight = $('.toc-navbar').outerHeight();
-      var currentSection = '';
-      
-      // If at the very top, highlight Overview link
-      if (scrollPos < navbarHeight + 50) {
-        $('.toc-link').removeClass('active');
-        $('.toc-link[href="#"]').addClass('active');
-        return;
-      }
-      
-      scrollPos += navbarHeight + 100;
-      
-      // Check all elements with IDs that are in TOC
-      $('section[id], div[id]').each(function() {
-        var elementTop = $(this).offset().top;
-        var elementId = $(this).attr('id');
-        
-        // Only check if this ID is in our TOC links
-        if ($('.toc-link[href="#' + elementId + '"]').length > 0) {
-          if (scrollPos >= elementTop) {
-            currentSection = elementId;
-          }
-        }
-      });
-      
-      // Update active class
-      $('.toc-link').removeClass('active');
-      if (currentSection) {
-        $('.toc-link[href="#' + currentSection + '"]').addClass('active');
-      }
-    }
-
-    // Update on scroll
-    $(window).on('scroll', updateActiveTOCLink);
-    
-    // Update on page load
-    updateActiveTOCLink();
-
-    var videoOptions = {
-			slidesToScroll: 1,
-			slidesToShow: 4,
-			loop: true,
-			infinite: true,
-			autoplay: true,
-			autoplaySpeed: 3000,
-    }
-
-    var baselineOptions = {
-			slidesToScroll: 1,
-			slidesToShow: 2,
-			loop: true,
-			infinite: true,
-			autoplay: false,
-			autoplaySpeed: 3000,
-    }
-
-		// Initialize video carousel with 4 slides
-    setTimeout(function() {
-      var videoCarouselEl = document.getElementById('video-carousel');
-      if (videoCarouselEl) {
-        var videoCarousel = bulmaCarousel.attach('#video-carousel', videoOptions);
-        console.log('Video carousel initialized:', videoCarousel);
-      }
-    }, 100);
-    
-    // Initialize baseline carousel with 2 slides
-    setTimeout(function() {
-      var baselineCarouselEl = document.getElementById('baseline-carousel');
-      if (baselineCarouselEl) {
-        var baselineCarousel = bulmaCarousel.attach('#baseline-carousel', baselineOptions);
-        console.log('Baseline carousel initialized:', baselineCarousel);
-      }
-    }, 200);
-
-    /*var player = document.getElementById('interpolation-video');
-    player.addEventListener('loadedmetadata', function() {
-      $('#interpolation-slider').on('input', function(event) {
-        console.log(this.value, player.duration);
-        player.currentTime = player.duration / 100 * this.value;
-      })
-    }, false);*/
-    preloadInterpolationImages();
-
-    $('#interpolation-slider').on('input', function(event) {
-      setInterpolationImage(this.value);
+  function mark() {
+    var line = window.pageYOffset + nav.offsetHeight + 100;
+    var current = links[0];
+    links.forEach(function (link) {
+      var el = target(link);
+      if (el && el.getBoundingClientRect().top + window.pageYOffset <= line) current = link;
     });
-    setInterpolationImage(0);
-    $('#interpolation-slider').prop('max', NUM_INTERP_FRAMES - 1);
+    links.forEach(function (link) {
+      link.classList.toggle('active', link === current);
+    });
+    // keep the marked link visible when the menu scrolls sideways on phones
+    var menu = nav.querySelector('.toc-menu');
+    if (menu && menu.scrollWidth > menu.clientWidth) {
+      menu.scrollLeft = current.parentNode.offsetLeft - (menu.clientWidth - current.parentNode.offsetWidth) / 2;
+    }
+  }
 
-    bulmaSlider.attach();
+  window.addEventListener('scroll', mark, { passive: true });
+  mark();
+});
 
-})
+// Looping clips start when they come into view.
+document.addEventListener('DOMContentLoaded', function () {
+  var videos = document.querySelectorAll('video.autoplay-video');
+  if (!videos.length || !('IntersectionObserver' in window)) return;
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      entry.target.muted = true;
+      entry.target.play().catch(function () {});
+    });
+  }, { rootMargin: '50px', threshold: 0.1 });
+  Array.prototype.forEach.call(videos, function (v) { observer.observe(v); });
+});
